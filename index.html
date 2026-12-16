@@ -93,8 +93,12 @@
           <label class="radio"><input type="radio" name="sched" value="custom"><span>특정 날짜 지정</span></label>
           <div id="schedCustom" class="sub" hidden>
             <div class="row"><input type="date" id="schedDate" placeholder="날짜 선택"></div>
-            <label class="field"><span class="lbl">강조 문구 <em>직접 수정 가능</em></span>
-              <input type="text" id="schedText" placeholder="예) 12월 29일 화요일"></label>
+          </div>
+          <div class="sub" style="display:block">
+            <div class="lbl" style="margin-bottom:10px;display:flex;align-items:center">하단 문구 <em>강조 포함 모두 수정 가능</em><button class="btn xs" id="btnSchedReset" type="button">기본값</button></div>
+            <label class="field"><span class="lbl">앞 문구</span><input type="text" id="schedPre" placeholder="예) 홈바타 신규 아이템은 "></label>
+            <label class="field"><span class="lbl">강조 문구 <em>빨간색 굵은 글자</em></span><input type="text" id="schedText" placeholder="예) 12월 29일 화요일"></label>
+            <label class="field" style="margin-bottom:0"><span class="lbl">뒤 문구</span><input type="text" id="schedPost" placeholder="예) 에 업데이트됩니다."></label>
           </div>
         </div>
       </section>

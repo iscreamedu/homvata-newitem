@@ -93,7 +93,10 @@ function applyTheme(node) {
     '--tag-fill': T.tagFill, '--tag-stroke': T.tagStroke, '--ring': T.ring, '--note-fill': T.noteFill, '--note-tx': T.noteTx, '--bn-tx': T.bnTx };
   Object.keys(v).forEach(function (k) { node.style.setProperty(k, v[k]); });
 }
-function schedEmph() { return (S.sched.mode === 'custom' && S.sched.text) ? S.sched.text : '매월 마지막 주 화요일'; }
+var DEF_PRE = '홈바타 신규 아이템은 ', DEF_POST = '에 업데이트됩니다.', DEF_EMPH = '매월 마지막 주 화요일';
+function schedPre() { return S.sched.pre == null ? DEF_PRE : S.sched.pre; }
+function schedPost() { return S.sched.post == null ? DEF_POST : S.sched.post; }
+function schedEmph() { return (S.sched.mode === 'custom') ? (S.sched.text || '') : DEF_EMPH; }
 function catHtml(it) {
   var c1 = it.cat1 || '', c2 = it.cat2 || '';
   if (it.depth === 2 && c2) return '<span>' + esc(c1) + '</span>' + chevSvg() + '<span>' + esc(c2) + '</span>';
@@ -124,7 +127,7 @@ function renderStage() {
       '<div class="name"><span>' + esc(it.name || '아이템명').replace(/\n/g, '<br>') + '</span></div></div>';
   }).join('');
   h += '<div class="footer"></div><img class="footer-deco" src="' + A('assets/' + th + '/foot.png') + '" alt="">';
-  h += '<div class="footer-text"><span>홈바타 신규 아이템은 <b>' + esc(schedEmph()) + '</b>에 업데이트됩니다.</span></div>';
+  h += '<div class="footer-text"><span>' + esc(schedPre()) + (schedEmph() ? '<b>' + esc(schedEmph()) + '</b>' : '') + esc(schedPost()) + '</span></div>';
   st.innerHTML = h;
 }
 function renderBanner() {
@@ -390,8 +393,11 @@ function buildPanel() {
   };
   // 일정
   $$('input[name=sched]').forEach(function (r) { r.onchange = function () { S.sched.mode = r.value; if (r.value === 'custom' && !S.sched.text) fillSchedFromDate(); syncSched(); render(); }; });
+  $('#schedPre').oninput = function () { S.sched.pre = this.value; render(); };
+  $('#schedPost').oninput = function () { S.sched.post = this.value; render(); };
+  $('#btnSchedReset').onclick = function () { S.sched.pre = null; S.sched.post = null; S.sched.mode = 'default'; syncSched(); render(); };
   $('#schedDate').onchange = function () { S.sched.date = this.value; fillSchedFromDate(); syncSched(); render(); };
-  $('#schedText').oninput = function () { S.sched.text = this.value; render(); };
+  $('#schedText').oninput = function () { S.sched.text = this.value; if (S.sched.mode !== 'custom') { S.sched.mode = 'custom'; $$('input[name=sched]').forEach(function (r) { r.checked = r.value === 'custom'; }); $('#schedCustom').hidden = false; } render(); };
   // 시트
   $('#btnAddSheet').onclick = function () {
     var y = +$('#newSheetYear').value, u = $('#newSheetUrl').value.trim();
@@ -455,7 +461,8 @@ function syncItems() {
 function syncSched() {
   $$('input[name=sched]').forEach(function (r) { r.checked = r.value === S.sched.mode; });
   $('#schedCustom').hidden = S.sched.mode !== 'custom';
-  $('#schedDate').value = S.sched.date || ''; $('#schedText').value = S.sched.text || '';
+  $('#schedDate').value = S.sched.date || ''; $('#schedText').value = S.sched.mode === 'custom' ? (S.sched.text || '') : DEF_EMPH;
+  $('#schedPre').value = schedPre(); $('#schedPost').value = schedPost();
 }
 
 /* ───────────── 점검 ───────────── */
@@ -486,7 +493,9 @@ async function runCheck(show, quiet) {
     var nameEl = $('#stage .hot:nth-of-type(' + (j + 1) + ') .name span'); var hots = $$('#stage .hot');
     if (hots[j]) { var sp = $('.name span', hots[j]); if (sp && sp.offsetHeight > 54) add('warn', '아이템 ' + n + '번 아이템명이 3줄 이상이에요. 줄이거나 줄바꿈을 확인해 주세요.', 'secItems', card + ' .nm'); }
   }
-  if (S.sched.mode === 'custom' && !S.sched.text.trim()) add('err', '하단 업데이트 일정(특정 날짜)이 비어 있어요.', 'secSched', '#schedText');
+  if (S.sched.mode === 'custom' && !(S.sched.text || '').trim()) add('warn', '하단 문구의 강조 문구가 비어 있어요. (강조 없이 표시돼요)', 'secSched', '#schedText');
+  if (!(schedPre() + schedEmph() + schedPost()).trim()) add('err', '하단 문구가 모두 비어 있어요.', 'secSched', '#schedPre');
+  var ft = $('#stage .footer-text span'); if (ft && ft.scrollWidth > 1120) add('warn', '하단 문구가 길어서 박스 밖으로 넘칠 수 있어요. 글자 수를 줄여 주세요.', 'secSched', '#schedPre');
   var ok = !R.some(function (r) { return r.lv === 'err'; });
   add('info', S.year + '년 ' + S.month + '월 공지로 만들어져요. (파일명: homvata_update_' + yymm() + ')', 'secMonth', '#selMonth');
   if (lastSheetInfo) add('info', '시트 정보는 ' + lastSheetInfo + ' 탭에서 불러왔어요. 시트의 아이템명·코드가 최신인지 확인해 주세요.', 'secSheet', '#manualTab');
