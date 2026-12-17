@@ -307,6 +307,15 @@ async function fillCodi(files, startAt) {
   if (files.length > 4 - startAt) toast('코디 이미지는 4장까지만 들어가요. 앞의 ' + (4 - startAt) + '장만 적용했어요.');
   syncCodi(); render();
 }
+// 일괄 선택/드롭: 빈 칸부터 이어서 채우고, 4칸이 모두 차 있으면 1번부터 덮어써요.
+async function fillCodiMulti(files) {
+  files = imgFiles(files).sort(byName); if (!files.length) return;
+  var empties = []; for (var i = 0; i < 4; i++) if (!S.codi[i]) empties.push(i);
+  var targets = empties.length ? empties : [0, 1, 2, 3];
+  for (var k = 0; k < files.length && k < targets.length; k++) S.codi[targets[k]] = await readFile(files[k]);
+  if (files.length > targets.length) toast('코디 이미지는 4장까지만 들어가요. 앞의 ' + targets.length + '장만 적용했어요.');
+  syncCodi(); render();
+}
 function buildPanel() {
   hydrateIcons(document);
   // 섹션 접기/펼치기
@@ -326,7 +335,7 @@ function buildPanel() {
   sy.onchange = function () { S.year = +sy.value; S.folder = ''; $('#thumbFolder').value = ''; render(); };
   sm.onchange = function () { S.month = +sm.value; S.folder = ''; $('#thumbFolder').value = ''; render(); };
   $('#btnNextMonth').onclick = function () { var n = nextMonthInfo(); S.year = n.y; S.month = n.m; syncBasic(); render(); };
-  $('#btnAddKw').onclick = function () { if (S.keywords.length >= 4) return toast('해시태그는 최대 4개까지 넣을 수 있어요.'); S.keywords.push(''); buildKw(); render(); };
+  $('#btnAddKw').onclick = function () { if (S.keywords.length >= 4) return; S.keywords.push(''); buildKw(); render(); };
   // 코디
   var cg = $('#codiGrid');
   for (var i = 0; i < 4; i++) (function (i) {
@@ -342,9 +351,9 @@ function buildPanel() {
   })(i);
   var dz = $('#codiDrop'), multi = $('#codiMulti');
   dz.onclick = function () { multi.click(); };
-  multi.onchange = async function () { await fillCodi(multi.files, 0); multi.value = ''; };
+  multi.onchange = async function () { await fillCodiMulti(multi.files); multi.value = ''; };
   dz.ondragover = function (e) { e.preventDefault(); dz.classList.add('drag'); }; dz.ondragleave = function () { dz.classList.remove('drag'); };
-  dz.ondrop = async function (e) { e.preventDefault(); dz.classList.remove('drag'); await fillCodi(e.dataTransfer.files, 0); };
+  dz.ondrop = async function (e) { e.preventDefault(); dz.classList.remove('drag'); await fillCodiMulti(e.dataTransfer.files); };
   // 배너
   var bs = $('#bannerSlot'), bf = $('#bannerFile');
   bs.onclick = function () { bf.click(); };
@@ -420,11 +429,13 @@ function fillSchedFromDate() {
 }
 function buildKw() {
   var box = $('#kwList'); box.innerHTML = '';
+  var add = $('#btnAddKw'); if (add) add.disabled = S.keywords.length >= 4;
   S.keywords.forEach(function (k, i) {
     var row = el('div', { 'class': 'kw-row' }, '<span class="grip" title="끌어서 순서 변경">' + window.ic('grip-vertical', 16) + '</span><input type="text" placeholder="해시태그 입력 (예: 즐거운_연말)"><button class="btn x" title="삭제">' + window.ic('trash-2', 16) + '</button>');
     var inp = $('input', row); inp.value = k;
     inp.oninput = function () { S.keywords[i] = inp.value; render(); };
-    $('.x', row).onclick = function () { if (S.keywords.length <= 2) return toast('해시태그는 2개 이상 필요해요.'); S.keywords.splice(i, 1); buildKw(); render(); };
+    $('.x', row).disabled = S.keywords.length <= 2;
+    $('.x', row).onclick = function () { if (S.keywords.length <= 2) return; S.keywords.splice(i, 1); buildKw(); render(); };
     makeDraggable(row, 'kw', function () { return i; }, $('.grip', row), function (f, t) { moveItem(S.keywords, f, t); buildKw(); render(); });
     box.appendChild(row);
   });

@@ -233,3 +233,6 @@ select{padding-right:28px}
 textarea.nm{width:100%;min-height:62px;resize:none;border:1px solid var(--line);border-radius:8px;padding:9px 12px 8px;background:#fff;font-size:14px;line-height:20px;outline:0;transition:border-color .2s;display:block}
 textarea.nm:hover,textarea.nm:focus{border-color:var(--accent)}
 textarea.nm::placeholder{color:#a8a9b4;opacity:1}
+
+.kw-row .x:disabled,#btnAddKw:disabled{opacity:1;color:#dddddd;background:#fff;border-color:#e2e3ea;cursor:default;transform:none}
+.kw-row .x:disabled svg,#btnAddKw:disabled svg{color:#dddddd;stroke:#dddddd}
